@@ -108,12 +108,13 @@ button { cursor: pointer; touch-action: manipulation; }
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
 }
 .tab:hover { color: var(--text); }
-/* A segunda aba é o espelho da primeira (diagonal à esquerda) e se encaixa nela:
-   as duas diagonais ficam paralelas, separadas por um vão de 3px. */
+/* O par de abas é uma etiqueta só: reta apenas na borda de fora (esquerda) e todas as
+   outras bordas na mesma diagonal. A segunda aba é um paralelogramo encaixado na primeira,
+   com um vão de 3px entre as diagonais paralelas. */
 .tab + .tab {
   margin-left: calc(3px - var(--cut));
-  padding: 8px 10px 8px calc(10px + var(--cut));
-  clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%);
+  padding: 8px calc(10px + var(--cut)) 8px calc(10px + var(--cut));
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
 }
 .tab.on { background: var(--text); color: var(--bg); }
 
