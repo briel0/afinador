@@ -71,6 +71,22 @@ function InstrumentPicker({ inst, onChange }: { inst: Instrument; onChange: (id:
   )
 }
 
+/**
+ * Nome grande da nota. As fontes do app não têm ♯ e ♭, então o navegador usa outra fonte
+ * para eles, mais alta e mais funda, que invadia o rótulo de baixo. O acidente vira um
+ * expoente: menor, elevado e sem altura de linha própria.
+ */
+function BigNote({ name }: { name: string }) {
+  const last = name.at(-1)
+  if (last !== '♯' && last !== '♭') return <>{name}</>
+  return (
+    <>
+      {name.slice(0, -1)}
+      <span class="acc">{last}</span>
+    </>
+  )
+}
+
 /* ---------------- afinador ---------------- */
 
 const MIC_ERRORS: Record<MicError, string> = {
@@ -177,7 +193,7 @@ function Tuner({ inst, settings }: { inst: Instrument; settings: Settings }) {
 
       <div class="readout" aria-live="polite">
         <div class={`note ${reading?.zone ?? ''}`}>
-          {reading ? noteName(reading.written, settings.naming) : <span class="empty">--</span>}
+          {reading ? <BigNote name={noteName(reading.written, settings.naming)} /> : <span class="empty">--</span>}
           {reading && <span class="oct">{octave(reading.written)}</span>}
         </div>
         <div class="meta">
@@ -256,7 +272,7 @@ function Generator({ inst, settings, update }: { inst: Instrument; settings: Set
     <section class="generator">
       <div class="readout">
         <div class={`note ${playing ? 'playing' : ''}`}>
-          {noteName(written, settings.naming)}
+          <BigNote name={noteName(written, settings.naming)} />
           <span class="oct">{oct}</span>
         </div>
         <div class="meta">

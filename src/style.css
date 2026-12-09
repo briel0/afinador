@@ -156,6 +156,7 @@ button { cursor: pointer; touch-action: manipulation; }
   transition: color 120ms;
 }
 .note .oct { font-size: 0.36em; font-weight: 800; color: var(--muted); margin-left: 4px; }
+.note .acc { font-size: 0.42em; line-height: 0; vertical-align: 1em; margin-left: 0.04em; font-weight: 700; }
 .note.afinado { color: var(--afinado); }
 .note .empty { color: var(--border); }
 
