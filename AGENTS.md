@@ -34,5 +34,7 @@ src/style.css       tokens e estilo (família Dojo em preto e branco)
 5. **Afinado = ±5 cents fixo**. Até ±15 é amarelo, acima disso vermelho. O número mostrado e a zona usam o mesmo valor arredondado.
 6. **Visual da família Dojo (ver `briel0/portfolio`) em preto e branco**: Big Shoulders Display + Martian Mono, cantos retos, corte diagonal, sem sombras. A única cor é a indicativa (verde/amarelo/vermelho, nos mesmos tons da família). As fontes ficam hospedadas no próprio app (`@fontsource`) para funcionar offline.
 7. **Nomenclatura** Dó Ré Mi (padrão) ou C D E. Acidentes fixos: Dó♯, Mi♭, Fá♯, Lá♭, Si♭.
-8. **PWA**: funciona offline (precache do workbox), é instalável, mantém a tela ligada enquanto escuta ou toca, e o microfone só liga com o botão Iniciar.
+8. **PWA**: funciona offline (precache do workbox), é instalável e mantém a tela ligada enquanto escuta ou toca.
+10. **Sem botão Iniciar**: o microfone liga sozinho ao abrir a aba Afinador e desliga ao sair do app (`visibilitychange`) ou ao ir para o Gerador. O Chrome deixa o áudio suspenso sem um gesto do usuário; nesse caso o status mostra "Toque na tela para começar" e qualquer toque libera. Se a permissão for negada, aparece o erro com "Tentar de novo".
+11. **Tudo numa tela, sem rolagem**: instrumento, Lá de referência e nomenclatura ficam numa janela (`<dialog>`) aberta pelo botão do topo. Como o instrumento muda a nota mostrada, o botão sempre exibe o instrumento e o Lá ("SAX ALTO · LÁ 442"). O ponteiro e a nota escalam com a altura da tela (`dvh`).
 9. **Testes** só na lógica pura e na detecção (senoides, timbres de clarinete, corda e sax grave, com ruído). A interface é verificada no navegador.

@@ -10,6 +10,18 @@ function audioContext(): AudioContext {
   return ctx
 }
 
+/**
+ * Alguns navegadores (Chrome) só deixam o áudio rodar depois de um toque do usuário.
+ * Sem o toque, o contexto fica suspenso e o analisador não recebe nada.
+ */
+export function audioSuspended(): boolean {
+  return ctx?.state === 'suspended'
+}
+
+export async function resumeAudio(): Promise<void> {
+  await ctx?.resume()
+}
+
 export type MicError = 'negado' | 'sem-microfone' | 'sem-suporte' | 'outro'
 
 export class MicListener {

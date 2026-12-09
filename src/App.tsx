@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { Gauge } from './Gauge'
-import { MicListener, ScreenAwake, ToneGenerator, type MicError } from './audio'
+import { MicListener, ScreenAwake, ToneGenerator, audioSuspended, resumeAudio, type MicError } from './audio'
 import { findInstrument, groupedInstruments, nearestString, type Instrument } from './instruments'
 import { A4_MAX, A4_MIN, clampA4, freqToMidi, midiToFreq, noteName, noteNames, octave, zone, type Naming } from './music'
 import { Smoother } from './pitch'
@@ -13,16 +13,25 @@ const awake = new ScreenAwake()
 export function App() {
   const [settings, update] = useSettings()
   const [mode, setMode] = useState<Mode>('afinador')
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const inst = findInstrument(settings.instrument)
 
   return (
     <main class="app">
       <header class="top">
         <h1 class="brand">Afinador</h1>
-        <span class="caps">Lá = {settings.a4} Hz</span>
+        <button class="settings-btn" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
+          <span class="settings-label">
+            {inst.name} · Lá {settings.a4}
+          </span>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M4 7h10M18 7h2M4 17h2M10 17h10" stroke="currentColor" stroke-width="2" fill="none" />
+            <rect x="14" y="4.5" width="4" height="5" fill="currentColor" />
+            <rect x="6" y="14.5" width="4" height="5" fill="currentColor" />
+          </svg>
+          <span class="sr-only">Ajustes</span>
+        </button>
       </header>
-
-      <InstrumentPicker inst={inst} onChange={(id) => update({ instrument: id })} />
 
       <nav class="tabs" role="tablist">
         {(['afinador', 'gerador'] as const).map((m) => (
@@ -34,7 +43,7 @@ export function App() {
 
       {mode === 'afinador' ? <Tuner inst={inst} settings={settings} /> : <Generator inst={inst} settings={settings} update={update} />}
 
-      <SettingsPanel settings={settings} update={update} />
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} update={update} />
     </main>
   )
 }
@@ -42,7 +51,7 @@ export function App() {
 function InstrumentPicker({ inst, onChange }: { inst: Instrument; onChange: (id: string) => void }) {
   return (
     <label class="picker">
-      <span class="caps">Instrumento</span>
+      <span class="sr-only">Instrumento</span>
       <select value={inst.id} onChange={(e) => onChange(e.currentTarget.value)}>
         {groupedInstruments().map(([group, list]) => (
           <optgroup label={group}>
@@ -75,6 +84,7 @@ const HOLD_MS = 1200
 
 function Tuner({ inst, settings }: { inst: Instrument; settings: Settings }) {
   const [listening, setListening] = useState(false)
+  const [needsTap, setNeedsTap] = useState(false)
   const [error, setError] = useState<MicError | null>(null)
   const [midi, setMidi] = useState<number | null>(null)
   const [live, setLive] = useState(false)
@@ -83,6 +93,8 @@ function Tuner({ inst, settings }: { inst: Instrument; settings: Settings }) {
   const smoother = useRef(new Smoother())
   const lastHeard = useRef(0)
   const a4 = useRef(settings.a4)
+  /** Incrementa a cada start/stop: um start que termina depois de um stop se descarta. */
+  const gen = useRef(0)
 
   // Trocar o Lá de referência muda a escala inteira: recomeça a suavização.
   useEffect(() => {
@@ -91,6 +103,7 @@ function Tuner({ inst, settings }: { inst: Instrument; settings: Settings }) {
   }, [settings.a4])
 
   const stop = () => {
+    gen.current++
     mic.current?.stop()
     mic.current = null
     setListening(false)
@@ -99,6 +112,8 @@ function Tuner({ inst, settings }: { inst: Instrument; settings: Settings }) {
   }
 
   const start = async () => {
+    if (mic.current) return
+    const my = ++gen.current
     setError(null)
     const m = new MicListener()
     try {
@@ -114,16 +129,35 @@ function Tuner({ inst, settings }: { inst: Instrument; settings: Settings }) {
           if (now - lastHeard.current > HOLD_MS) setMidi(null)
         }
       })
-      mic.current = m
-      setListening(true)
-      void awake.set(true)
     } catch (e) {
-      setError(e as MicError)
+      if (my === gen.current) setError(e as MicError)
+      return
+    }
+    if (my !== gen.current) return m.stop()
+    mic.current = m
+    setListening(true)
+    void awake.set(true)
+    // Sem toque prévio o Chrome deixa o áudio suspenso: qualquer toque na tela libera.
+    if (audioSuspended()) {
+      setNeedsTap(true)
+      const unlock = () => {
+        void resumeAudio().then(() => setNeedsTap(audioSuspended()))
+        void awake.set(true)
+      }
+      document.addEventListener('pointerdown', unlock, { once: true })
     }
   }
 
-  // Sair da aba Afinador desliga o microfone (exclusivo com o gerador).
-  useEffect(() => stop, [])
+  // Liga sozinho ao abrir; desliga ao sair do app ou da aba Afinador (exclusivo com o gerador).
+  useEffect(() => {
+    void start()
+    const onVisibility = () => (document.hidden ? stop() : void start())
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      stop()
+    }
+  }, [])
 
   const reading = useMemo(() => {
     if (midi === null) return null
@@ -146,7 +180,9 @@ function Tuner({ inst, settings }: { inst: Instrument; settings: Settings }) {
           {reading && <span class="oct">{octave(reading.written)}</span>}
         </div>
         <div class="meta">
-          <span class={`status ${reading?.zone ?? 'idle'}`}>{status ?? (listening ? 'Toque uma nota' : 'Parado')}</span>
+          <span class={`status ${reading?.zone ?? 'idle'}`}>
+            {status ?? (needsTap ? 'Toque na tela para começar' : listening ? 'Toque uma nota' : error ? 'Sem microfone' : 'Abrindo microfone')}
+          </span>
           <span class="nums">
             {reading ? `${reading.cents >= 0 ? '+' : '−'}${Math.abs(reading.cents)} ct · ${reading.freq.toFixed(1)} Hz` : ' '}
           </span>
@@ -161,11 +197,14 @@ function Tuner({ inst, settings }: { inst: Instrument; settings: Settings }) {
         </ul>
       )}
 
-      {error && <p class="error">{MIC_ERRORS[error]}</p>}
-
-      <button class={listening ? 'btn ghost big' : 'btn big'} onClick={listening ? stop : start}>
-        {listening ? 'Parar' : 'Iniciar'}
-      </button>
+      {error && (
+        <div class="error">
+          <p>{MIC_ERRORS[error]}</p>
+          <button class="btn" onClick={() => void start()}>
+            Tentar de novo
+          </button>
+        </div>
+      )}
     </section>
   )
 }
@@ -261,11 +300,34 @@ function Generator({ inst, settings, update }: { inst: Instrument; settings: Set
 
 /* ---------------- ajustes ---------------- */
 
-function SettingsPanel({ settings, update }: { settings: Settings; update: (p: Partial<Settings>) => void }) {
+function SettingsDialog(props: { open: boolean; onClose: () => void; settings: Settings; update: (p: Partial<Settings>) => void }) {
+  const { open, onClose, settings, update } = props
+  const ref = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const d = ref.current
+    if (!d) return
+    if (open && !d.open) d.showModal()
+    if (!open && d.open) d.close()
+  }, [open])
+
   return (
-    <section class="panel">
-      <h2 class="panel-title">Ajustes</h2>
+    <dialog
+      ref={ref}
+      class="panel sheet"
+      aria-label="Ajustes"
+      onClose={onClose}
+      // Toque fora do painel (no fundo escurecido) fecha.
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div class="sheet-head">
+        <h2 class="panel-title">Ajustes</h2>
+        <button class="close" aria-label="Fechar" onClick={onClose}>
+          ×
+        </button>
+      </div>
       <div class="panel-body">
+        <InstrumentPicker inst={findInstrument(settings.instrument)} onChange={(id) => update({ instrument: id })} />
         <div class="row">
           <span class="caps">Lá de referência</span>
           <Stepper value={settings.a4} min={A4_MIN} max={A4_MAX} onChange={(v) => update({ a4: clampA4(v) })} label={(v) => `${v} Hz`} />
@@ -286,7 +348,7 @@ function SettingsPanel({ settings, update }: { settings: Settings; update: (p: P
           </div>
         </div>
       </div>
-    </section>
+    </dialog>
   )
 }
 
