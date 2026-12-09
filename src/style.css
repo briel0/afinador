@@ -29,6 +29,11 @@
 
 html { -webkit-text-size-adjust: 100%; }
 
+/* A página nunca rola nem "estica" (bounce do iOS, puxar-para-atualizar do Android):
+   fica presa ao tamanho da tela. Se o conteúdo não couber, só o .app rola. */
+html, body, #app { height: 100%; }
+html, body { overflow: hidden; overscroll-behavior: none; }
+
 body {
   margin: 0;
   background: var(--bg);
@@ -48,7 +53,9 @@ button { cursor: pointer; touch-action: manipulation; }
 
 .app {
   max-width: 480px;
-  min-height: 100dvh;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: none;
   margin: 0 auto;
   padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
   display: flex;
