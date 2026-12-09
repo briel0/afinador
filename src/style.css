@@ -58,20 +58,12 @@ button { cursor: pointer; touch-action: manipulation; }
 
 /* ---------- topo ---------- */
 
-.top { display: flex; justify-content: space-between; align-items: center; }
-
-.brand {
-  margin: 0;
-  font-family: var(--display);
-  font-weight: 800;
-  font-size: 18px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  line-height: 1.4;
-  background: var(--text);
-  color: var(--bg);
-  padding: 2px calc(12px + var(--cut)) 2px 12px;
-  clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
 }
 
 /* ---------- instrumento ---------- */
@@ -95,7 +87,7 @@ button { cursor: pointer; touch-action: manipulation; }
 
 /* ---------- abas ---------- */
 
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+.tabs { display: flex; gap: 2px; flex: none; }
 .tab {
   background: none;
   border: 0;
@@ -105,7 +97,7 @@ button { cursor: pointer; touch-action: manipulation; }
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
-  padding: 6px calc(14px + var(--cut)) 6px 12px;
+  padding: 8px calc(10px + var(--cut)) 8px 10px;
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
 }
 .tab:hover { color: var(--text); }
@@ -295,24 +287,32 @@ input[type='range'] { flex: 1; max-width: 220px; accent-color: var(--text); }
 .settings-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 4px 0 10px;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  margin-bottom: 4px;
+  padding: 0 0 0 8px;
   background: none;
-  border: 1px solid var(--border);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  border: 0;
   color: var(--muted);
+  text-align: right;
 }
-.settings-btn:hover { color: var(--text); border-color: var(--muted); }
-.settings-btn svg { display: block; flex: none; margin-right: 6px; }
-.settings-btn { min-width: 0; }
-.settings-btn { gap: 6px; }
-.settings-inst { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.settings-a4 { flex: none; white-space: nowrap; }
-.top { gap: 12px; }
-.brand { flex: none; }
+.settings-btn:hover { color: var(--text); }
+.settings-btn svg { display: block; flex: none; }
+.settings-text { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; line-height: 1.15; }
+.settings-inst {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.settings-a4 { white-space: nowrap; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

@@ -18,11 +18,21 @@ export function App() {
 
   return (
     <main class="app">
+      {/* O nome do app já está no ícone e no título da janela: o topo fica só com abas e ajustes. */}
+      <h1 class="sr-only">Afinador</h1>
       <header class="top">
-        <h1 class="brand">Afinador</h1>
+        <nav class="tabs" role="tablist">
+          {(['afinador', 'gerador'] as const).map((m) => (
+            <button role="tab" aria-selected={mode === m} class={mode === m ? 'tab on' : 'tab'} onClick={() => setMode(m)}>
+              {m === 'afinador' ? 'Afinador' : 'Gerador'}
+            </button>
+          ))}
+        </nav>
         <button class="settings-btn" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
-          <span class="settings-inst">{inst.name}</span>
-          <span class="settings-a4">· Lá {settings.a4}</span>
+          <span class="settings-text">
+            <span class="settings-inst">{inst.name}</span>
+            <span class="settings-a4">Lá {settings.a4} Hz</span>
+          </span>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path d="M4 7h10M18 7h2M4 17h2M10 17h10" stroke="currentColor" stroke-width="2" fill="none" />
             <rect x="14" y="4.5" width="4" height="5" fill="currentColor" />
@@ -31,14 +41,6 @@ export function App() {
           <span class="sr-only">Ajustes</span>
         </button>
       </header>
-
-      <nav class="tabs" role="tablist">
-        {(['afinador', 'gerador'] as const).map((m) => (
-          <button role="tab" aria-selected={mode === m} class={mode === m ? 'tab on' : 'tab'} onClick={() => setMode(m)}>
-            {m === 'afinador' ? 'Afinador' : 'Gerador'}
-          </button>
-        ))}
-      </nav>
 
       {mode === 'afinador' ? <Tuner inst={inst} settings={settings} /> : <Generator inst={inst} settings={settings} update={update} />}
 
