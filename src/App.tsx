@@ -21,9 +21,8 @@ export function App() {
       <header class="top">
         <h1 class="brand">Afinador</h1>
         <button class="settings-btn" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
-          <span class="settings-label">
-            {inst.name} · Lá {settings.a4}
-          </span>
+          <span class="settings-inst">{inst.name}</span>
+          <span class="settings-a4">· Lá {settings.a4}</span>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path d="M4 7h10M18 7h2M4 17h2M10 17h10" stroke="currentColor" stroke-width="2" fill="none" />
             <rect x="14" y="4.5" width="4" height="5" fill="currentColor" />

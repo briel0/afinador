@@ -53,7 +53,7 @@ button { cursor: pointer; touch-action: manipulation; }
   padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: clamp(10px, 2dvh, 14px);
 }
 
 /* ---------- topo ---------- */
@@ -113,9 +113,13 @@ button { cursor: pointer; touch-action: manipulation; }
 
 /* ---------- ponteiro ---------- */
 
-.tuner, .generator { display: flex; flex-direction: column; gap: 16px; }
+.tuner, .generator { display: flex; flex-direction: column; gap: clamp(10px, 2dvh, 16px); flex: 1; }
+/* afinador: ponteiro e nota centralizados no espaço que sobra */
+.tuner { justify-content: center; gap: clamp(16px, 3dvh, 32px); }
+/* gerador: nota no meio do espaço livre, controles embaixo (zona do polegar) */
+.generator .readout { flex: 1; justify-content: center; }
 
-.gauge { width: 100%; height: auto; max-height: 30dvh; display: block; overflow: visible; }
+.gauge { width: 100%; height: auto; max-height: 40dvh; display: block; overflow: visible; }
 .gauge .zone { fill: none; stroke-width: 6; }
 .gauge .zone.afinado { stroke: var(--afinado); }
 .gauge .zone.perto { stroke: var(--perto); }
@@ -138,7 +142,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .note {
   font-family: var(--display);
   font-weight: 900;
-  font-size: clamp(64px, min(28vw, 14dvh), 128px);
+  font-size: clamp(64px, min(34vw, 19dvh), 176px);
   line-height: 0.9;
   letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
@@ -227,7 +231,7 @@ button { cursor: pointer; touch-action: manipulation; }
 .key.on.playing { background: var(--text); color: var(--bg); }
 
 .note.playing { color: var(--text); }
-.generator .note { font-size: clamp(56px, 11dvh, 96px); }
+.generator .note { font-size: clamp(56px, min(30vw, 15dvh), 144px); }
 
 /* ---------- linhas de ajuste ---------- */
 
@@ -304,7 +308,9 @@ input[type='range'] { flex: 1; max-width: 220px; accent-color: var(--text); }
 .settings-btn:hover { color: var(--text); border-color: var(--muted); }
 .settings-btn svg { display: block; flex: none; margin-right: 6px; }
 .settings-btn { min-width: 0; }
-.settings-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-btn { gap: 6px; }
+.settings-inst { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.settings-a4 { flex: none; white-space: nowrap; }
 .top { gap: 12px; }
 .brand { flex: none; }
 
