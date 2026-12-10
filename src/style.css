@@ -42,6 +42,11 @@ body {
   font-size: 13px;
   line-height: 1.6;
   -webkit-tap-highlight-color: transparent;
+  /* É um app, não uma página: tocar num texto (cordas, nota) não seleciona nada,
+     o que também impede o "Tocar para pesquisar"/traduzir do Chrome e o menu do iOS. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 button, select, input { font: inherit; color: inherit; }
