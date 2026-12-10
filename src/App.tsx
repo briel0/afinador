@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { Gauge } from './Gauge'
 import { MicListener, ScreenAwake, ToneGenerator, audioSuspended, resumeAudio, type MicError } from './audio'
-import { findInstrument, groupedInstruments, nearestString, type Instrument } from './instruments'
+import { findInstrument, groupedInstruments, nearestString, withOctave, type Instrument, type Octave } from './instruments'
 import { A4_MAX, A4_MIN, clampA4, freqToMidi, midiToFreq, noteName, noteNames, octave, zone, type Naming } from './music'
 import { Smoother } from './pitch'
 import { useSettings, type Settings } from './settings'
@@ -14,7 +14,7 @@ export function App() {
   const [settings, update] = useSettings()
   const [mode, setMode] = useState<Mode>('afinador')
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const inst = findInstrument(settings.instrument)
+  const inst = useMemo(() => withOctave(findInstrument(settings.instrument), settings.octave), [settings.instrument, settings.octave])
 
   return (
     <main class="app">
@@ -30,7 +30,7 @@ export function App() {
         </nav>
         <button class="settings-btn" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
           <span class="settings-text">
-            <span class="settings-inst">{inst.name}</span>
+            <span class="settings-inst">{inst.short}</span>
             <span class="settings-a4"><span class="sr-only">Lá </span>{settings.a4}<span class="sr-only"> Hz</span></span>
           </span>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -52,7 +52,7 @@ export function App() {
 function InstrumentPicker({ inst, onChange }: { inst: Instrument; onChange: (id: string) => void }) {
   return (
     <label class="picker">
-      <span class="caps">Instrumento</span>
+      <span class="caps">Transposição</span>
       <select value={inst.id} onChange={(e) => onChange(e.currentTarget.value)}>
         {groupedInstruments().map(([group, list]) => (
           <optgroup label={group}>
@@ -62,11 +62,7 @@ function InstrumentPicker({ inst, onChange }: { inst: Instrument; onChange: (id:
           </optgroup>
         ))}
       </select>
-      <span class="hint">
-        {inst.transpose === 0
-          ? 'Notas em som real.'
-          : `Notas na escrita do instrumento (em ${inst.key}${inst.transpose >= 12 ? ', uma oitava acima do som' : ''}).`}
-      </span>
+      <span class="hint">{inst.hint}</span>
     </label>
   )
 }
@@ -345,24 +341,35 @@ function SettingsDialog(props: { open: boolean; onClose: () => void; settings: S
       </div>
       <div class="panel-body">
         <InstrumentPicker inst={findInstrument(settings.instrument)} onChange={(id) => update({ instrument: id })} />
+        {/* As cordas já têm a oitava certa; nas transposições o ajuste cobre sax tenor, trompete em Sol etc. */}
+        {!findInstrument(settings.instrument).strings && (
+          <div class="row">
+            <span class="caps">Oitava do som</span>
+            <Seg<Octave>
+              value={settings.octave}
+              options={[
+                [-1, '8ª abaixo'],
+                [0, 'Normal'],
+                [1, '8ª acima'],
+              ]}
+              onChange={(octave) => update({ octave })}
+            />
+          </div>
+        )}
         <div class="row">
           <span class="caps">Lá de referência</span>
           <Stepper value={settings.a4} min={A4_MIN} max={A4_MAX} onChange={(v) => update({ a4: clampA4(v) })} label={(v) => `${v} Hz`} />
         </div>
         <div class="row">
           <span class="caps">Notas</span>
-          <div class="seg" role="radiogroup">
-            {(
-              [
-                ['solfejo', 'Dó Ré Mi'],
-                ['letras', 'C D E'],
-              ] as [Naming, string][]
-            ).map(([n, label]) => (
-              <button role="radio" aria-checked={settings.naming === n} class={settings.naming === n ? 'on' : ''} onClick={() => update({ naming: n })}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <Seg<Naming>
+            value={settings.naming}
+            options={[
+              ['solfejo', 'Dó Ré Mi'],
+              ['letras', 'C D E'],
+            ]}
+            onChange={(naming) => update({ naming })}
+          />
         </div>
       </div>
     </dialog>
@@ -380,6 +387,19 @@ function Stepper(props: { value: number; min: number; max: number; onChange: (v:
       <button aria-label="Aumentar" disabled={value >= max} onClick={() => onChange(value + 1)}>
         +
       </button>
+    </div>
+  )
+}
+
+function Seg<T>(props: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  const { value, options, onChange } = props
+  return (
+    <div class="seg" role="radiogroup">
+      {options.map(([v, label]) => (
+        <button role="radio" aria-checked={value === v} class={value === v ? 'on' : ''} onClick={() => onChange(v)}>
+          {label}
+        </button>
+      ))}
     </div>
   )
 }

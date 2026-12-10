@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { freqToMidi, midiToFreq, noteLabel, octave, readFrequency, zone, clampA4 } from './music'
-import { findInstrument, INSTRUMENTS, nearestString } from './instruments'
+import { findInstrument, INSTRUMENTS, migrateInstrument, nearestString, withOctave, type Octave } from './instruments'
 
 const cents = (ratio: number) => 1200 * Math.log2(ratio)
 
@@ -51,33 +51,51 @@ describe('frequência e nota', () => {
 })
 
 describe('transposição', () => {
-  const written = (id: string, freq: number) =>
-    noteLabel(readFrequency(freq, 440, findInstrument(id).transpose).written, 'solfejo')
+  const written = (id: string, freq: number, oct: Octave = 0) =>
+    noteLabel(readFrequency(freq, 440, withOctave(findInstrument(id), oct).transpose).written, 'solfejo')
 
-  it('clarinete: Si♭3 real é Dó4 escrito', () => {
-    expect(written('clarinete', midiToFreq(58))).toBe('Dó4')
+  it('em Si♭ (clarinete, trompete): Si♭3 real é Dó4 escrito', () => {
+    expect(written('sib', midiToFreq(58))).toBe('Dó4')
   })
-  it('sax alto: Mi♭3 real é Dó4 escrito', () => {
-    expect(written('sax-alto', midiToFreq(51))).toBe('Dó4')
+  it('em Mi♭ (sax alto): Mi♭3 real é Dó4 escrito', () => {
+    expect(written('mib', midiToFreq(51))).toBe('Dó4')
   })
-  it('sax tenor: Si♭2 real é Dó4 escrito (Si♭ + oitava)', () => {
-    expect(written('sax-tenor', midiToFreq(46))).toBe('Dó4')
+  it('sax tenor = Si♭ com som 8ª abaixo: Si♭2 real é Dó4 escrito', () => {
+    expect(written('sib', midiToFreq(46), -1)).toBe('Dó4')
   })
-  it('sax barítono: Mi♭2 real é Dó4 escrito', () => {
-    expect(written('sax-baritono', midiToFreq(39))).toBe('Dó4')
+  it('sax barítono = Mi♭ com som 8ª abaixo: Mi♭2 real é Dó4 escrito', () => {
+    expect(written('mib', midiToFreq(39), -1)).toBe('Dó4')
   })
-  it('trompa em Fá: Fá3 real é Dó4 escrito', () => {
-    expect(written('trompa', midiToFreq(53))).toBe('Dó4')
+  it('em Fá (trompa): Fá3 real é Dó4 escrito', () => {
+    expect(written('fa', midiToFreq(53))).toBe('Dó4')
   })
-  it('contrabaixo: corda Mi1 aparece como Mi2 escrito', () => {
+  it('trompete em Sol = Sol com som 8ª acima: soa uma quinta acima', () => {
+    expect(written('sol', midiToFreq(67), 1)).toBe('Dó4')
+  })
+  it('flautim = Dó com som 8ª acima', () => {
+    expect(written('do', midiToFreq(72), 1)).toBe('Dó4')
+  })
+  it('contrabaixo: corda Mi1 aparece como Mi2 escrito, e o ajuste de oitava não mexe nas cordas', () => {
     expect(written('contrabaixo', midiToFreq(28))).toBe('Mi2')
+    expect(written('contrabaixo', midiToFreq(28), 1)).toBe('Mi2')
   })
   it('violino não transpõe', () => {
     expect(written('violino', 440)).toBe('Lá4')
   })
-  it('ids únicos e id desconhecido cai no cromático', () => {
+  it('as 12 transposições estão lá, uma por semitom', () => {
+    const keys = INSTRUMENTS.filter((i) => i.group === 'Transposição').map((i) => i.transpose)
+    expect([...keys].sort((x, y) => x - y)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+  })
+  it('ids únicos e id desconhecido cai em Dó', () => {
     expect(new Set(INSTRUMENTS.map((i) => i.id)).size).toBe(INSTRUMENTS.length)
-    expect(findInstrument('nao-existe').id).toBe('cromatico')
+    expect(findInstrument('nao-existe').id).toBe('do')
+  })
+  it('configurações da lista antiga migram para a transposição equivalente', () => {
+    expect(migrateInstrument('sax-tenor', undefined)).toEqual({ instrument: 'sib', octave: -1 })
+    expect(migrateInstrument('cromatico', undefined)).toEqual({ instrument: 'do', octave: 0 })
+    expect(migrateInstrument('violino', undefined)).toEqual({ instrument: 'violino', octave: 0 })
+    expect(migrateInstrument('sol', 1)).toEqual({ instrument: 'sol', octave: 1 })
+    expect(migrateInstrument(42, 7)).toEqual({ instrument: 'do', octave: 0 })
   })
 })
 
@@ -90,6 +108,6 @@ describe('cordas', () => {
   })
   it('não destaca nada longe das cordas soltas', () => {
     expect(nearestString(violino, 40)).toBe(-1)
-    expect(nearestString(findInstrument('flauta'), 69)).toBe(-1)
+    expect(nearestString(findInstrument('do'), 69)).toBe(-1)
   })
 })
