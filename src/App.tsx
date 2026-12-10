@@ -52,7 +52,7 @@ export function App() {
 function InstrumentPicker({ inst, onChange }: { inst: Instrument; onChange: (id: string) => void }) {
   return (
     <label class="picker">
-      <span class="sr-only">Instrumento</span>
+      <span class="caps">Instrumento</span>
       <select value={inst.id} onChange={(e) => onChange(e.currentTarget.value)}>
         {groupedInstruments().map(([group, list]) => (
           <optgroup label={group}>
