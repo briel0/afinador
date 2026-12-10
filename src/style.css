@@ -310,36 +310,36 @@ input[type='range'] { flex: 1; max-width: 220px; accent-color: var(--text); }
 .close { background: none; border: 0; width: 44px; height: 40px; font-size: 26px; line-height: 1; color: var(--muted); }
 .close:hover { color: var(--text); }
 
+/* O botão de ajustes fala a mesma língua das abas: uma linha só, mesma fonte, mesma altura e a
+   mesma linha de base de "Afinador"/"Gerador". O instrumento é cortado com reticências; o Lá nunca. */
 .settings-btn {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
-  min-height: 44px;
-  margin-bottom: 4px;
-  padding: 0 0 0 8px;
+  padding: 8px 0 8px 8px;
   background: none;
   border: 0;
   color: var(--muted);
-  text-align: left;
 }
-.settings-btn:hover { color: var(--text); }
+.settings-btn:hover, .settings-btn:hover .settings-inst { color: var(--text); }
 .settings-btn svg { display: block; flex: none; }
-/* duas linhas alinhadas pela esquerda: alinhar à direita deixa as bordas tortas (fontes e letter-spacing diferentes) */
-.settings-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; line-height: 1.15; }
-.settings-inst {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.settings-text {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  min-width: 0;
   font-family: var(--display);
   font-weight: 800;
   font-size: 15px;
-  letter-spacing: 0.04em;
+  line-height: 1.6;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--text);
+  white-space: nowrap;
 }
-.settings-a4 { white-space: nowrap; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
+.settings-inst { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.settings-a4 { flex: none; }
+.settings-a4::before { content: '· '; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
